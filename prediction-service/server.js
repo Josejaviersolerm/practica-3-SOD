@@ -4,7 +4,7 @@ const predictionService = require(
     "./src/services/prediction.service"
 );
 
-const PORT = 3002;
+const PORT = process.env.PORT || 3002;
 
 async function iniciar() {
 
