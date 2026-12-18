@@ -1,0 +1,56 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - sod-net
+    restart: unless-stopped
+  acquisition-service:
+    build: ./acquisition-service
+    container_name: acquisition-service
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./acquisition-service/.env
+    environment:
+      - PORT=3001
+      - MONGO_URI=mongodb://mongo:27017/acquisition
+    depends_on:
+      - mongo
+    networks:
+      - sod-net
+    restart: unless-stopped
+  prediction-service:
+    build: ./prediction-service
+    container_name: prediction-service
+    ports:
+      - "3002:3002"
+    env_file:
+      - ./prediction-service/.env
+    networks:
+      - sod-net
+    restart: unless-stopped
+  orchestrator-service:
+    build: ./orchestrator-service
+    container_name: orchestrator-service
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - PREDICTION_SERVICE_URL=http://prediction-service:3002
+      - ACQUISITION_SERVICE_URL=http://acquisition-service:3001
+    depends_on:
+      - acquisition-service
+      - prediction-service
+    networks:
+      - sod-net
+    restart: unless-stopped
+volumes:
+  mongo-data:
+networks:
+  sod-net:
+    driver: bridge
